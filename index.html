@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบเกษตรกรป่าซัน</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #1a4d2e; font-family: 'Sarabun', sans-serif; }
+        .input-classic { border: 1px solid #ddd; border-radius: 0.5rem; padding: 0.8rem; width: 100%; outline: none; transition: 0.2s; }
+        .input-classic:focus { border-color: #10b981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2); }
+        .tab-btn { background: rgba(255,255,255,0.1); color: white; padding: 0.8rem 1.5rem; border-radius: 0.5rem; font-weight: bold; }
+        .tab-btn.active { background: white; color: #1a4d2e; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .card-data { background: white; padding: 1.25rem; border-radius: 1rem; border-left: 6px solid #10b981; box-shadow: 0 4px 6px rgba(0,0,0,0.1); cursor: pointer; transition: 0.2s; margin-bottom: 1rem; }
+        .item-list { display: none; margin-top: 12px; border-top: 1px dashed #eee; padding-top: 10px; }
+        .item-list.active { display: block; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-4xl mx-auto">
+        <div class="text-center mb-8 text-white">
+            <h1 class="text-3xl font-bold">🌾 กลุ่มเกษตรกรป่าซัน</h1>
+            <p class="opacity-80">จัดการข้อมูลผักปลอดภัยและรายงานยอดขาย</p>
+        </div>
+
+        <div class="flex justify-center gap-3 mb-8">
+            <button onclick="switchTab('form')" id="btn-form" class="tab-btn active">กรอกข้อมูล</button>
+            <button onclick="switchTab('view')" id="btn-view" class="tab-btn">ดูข้อมูล</button>
+            <button onclick="switchTab('report')" id="btn-report" class="tab-btn">Report</button>
+        </div>
+
+        <div id="section-form" class="bg-white p-6 md:p-8 rounded-2xl shadow-2xl">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div><label class="block text-sm font-bold mb-1">ชื่อ-นามสกุล</label><input type="text" id="userName" class="input-classic" placeholder="เช่น นายสมใจ ดีมาก"></div>
+                <div><label class="block text-sm font-bold mb-1">เบอร์โทรศัพท์</label><input type="text" id="userPhone" maxlength="10" class="input-classic" placeholder="08XXXXXXXX"></div>
+                <div class="md:col-span-2"><label class="block text-sm font-bold mb-1">ที่อยู่</label><input type="text" id="userAddress" class="input-classic" placeholder="บ้านเลขที่..."></div>
+                <div><label class="block text-sm font-bold mb-1">วันที่ขาย</label><input type="date" id="saleDate" class="input-classic"></div>
+                <div><label class="block text-sm font-bold mb-1">เดือนที่บันทึก</label>
+                    <select id="saleMonth" class="input-classic bg-emerald-50">
+                        <option value="มกราคม">มกราคม</option><option value="กุมภาพันธ์">กุมภาพันธ์</option><option value="มีนาคม">มีนาคม</option>
+                        <option value="เมษายน">เมษายน</option><option value="พฤษภาคม">พฤษภาคม</option><option value="มิถุนายน">มิถุนายน</option>
+                        <option value="กรกฎาคม">กรกฎาคม</option><option value="สิงหาคม">สิงหาคม</option><option value="กันยายน">กันยายน</option>
+                        <option value="ตุลาคม">ตุลาคม</option><option value="พฤศจิกายน">พฤศจิกายน</option><option value="ธันวาคม">ธันวาคม</option>
+                    </select>
+                </div>
+            </div>
+            <div class="overflow-x-auto border rounded-xl mb-4">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-emerald-50 text-emerald-900 font-bold">
+                        <tr><th class="p-3">รายการขาย</th><th class="p-3 text-center">ปริมาณ</th><th class="p-3 text-center">ราคา</th><th class="p-3 text-right">ราคารวม</th><th class="p-3"></th></tr>
+                    </thead>
+                    <tbody id="salesBody">
+                        <tr class="border-b">
+                            <td><input type="text" class="item-name w-full p-2 outline-none" placeholder="ชื่อผัก/ผลไม้..."></td>
+                            <td><input type="number" class="item-qty w-full p-2 text-center" value="0" oninput="updateRowTotal(this)"></td>
+                            <td><input type="number" class="item-price w-full p-2 text-center" value="0" oninput="updateRowTotal(this)"></td>
+                            <td class="item-total text-right font-bold p-3 text-emerald-600">0</td>
+                            <td class="text-center"><button onclick="removeRow(this)" class="text-red-400 font-bold px-2">✕</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <button onclick="addRow()" class="w-full py-2 mb-6 border-2 border-dashed border-emerald-200 text-emerald-600 rounded-lg font-bold">+ เพิ่มรายการ</button>
+            <button onclick="submitData()" id="btnSubmit" class="w-full py-4 bg-emerald-600 text-white rounded-xl font-bold text-lg shadow-lg">💾 บันทึกข้อมูล</button>
+        </div>
+
+        <div id="section-view" class="hidden space-y-4">
+            <h2 class="text-2xl font-bold text-center text-white mb-6">📋 รายชื่อเกษตรกร</h2>
+            <div id="dataContainer"></div>
+        </div>
+
+        <div id="section-report" class="hidden bg-white p-6 rounded-2xl shadow-xl">
+            <h2 class="text-2xl font-bold text-center text-emerald-800 mb-6">📊 สรุปยอดขายรายสินค้า</h2>
+            <div class="flex justify-center gap-2 mb-6">
+                <select id="reportMonth" class="input-classic w-auto">
+                    <option value="มกราคม">มกราคม</option><option value="กุมภาพันธ์">กุมภาพันธ์</option>
+                    <option value="มีนาคม">มีนาคม</option><option value="เมษายน">เมษายน</option>
+                    <option value="พฤษภาคม">พฤษภาคม</option><option value="มิถุนายน">มิถุนายน</option>
+                    <option value="กรกฎาคม">กรกฎาคม</option><option value="สิงหาคม">สิงหาคม</option>
+                    <option value="กันยายน">กันยายน</option><option value="ตุลาคม">ตุลาคม</option>
+                    <option value="พฤศจิกายน">พฤศจิกายน</option><option value="ธันวาคม">ธันวาคม</option>
+                </select>
+                <button onclick="generateReport()" class="bg-emerald-600 text-white px-6 py-2 rounded-lg font-bold">ดูรายงาน</button>
+            </div>
+            <div class="relative h-[500px]">
+                <canvas id="salesChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_URL = 'https://script.google.com/macros/s/AKfycbzc1cdf7QbTxZhlPLL_I8js20ODxq54lU_9wQOQUvWBapxCHrEVkdNpH6cL5m4VrARuwQ/exec';
+        let myChart = null;
+
+        function switchTab(tab) {
+            document.getElementById('section-form').classList.toggle('hidden', tab !== 'form');
+            document.getElementById('section-view').classList.toggle('hidden', tab !== 'view');
+            document.getElementById('section-report').classList.toggle('hidden', tab !== 'report');
+            document.getElementById('btn-form').classList.toggle('active', tab === 'form');
+            document.getElementById('btn-view').classList.toggle('active', tab === 'view');
+            document.getElementById('btn-report').classList.toggle('active', tab === 'report');
+            if(tab === 'view') loadCards();
+        }
+
+        function addRow() {
+            const html = `<tr class="border-b">
+                <td><input type="text" class="item-name w-full p-2 outline-none"></td>
+                <td><input type="number" class="item-qty w-full p-2 text-center" value="0" oninput="updateRowTotal(this)"></td>
+                <td><input type="number" class="item-price w-full p-2 text-center" value="0" oninput="updateRowTotal(this)"></td>
+                <td class="item-total text-right font-bold p-3 text-emerald-600">0</td>
+                <td class="text-center"><button onclick="removeRow(this)" class="text-red-400 font-bold px-2">✕</button></td>
+            </tr>`;
+            document.getElementById('salesBody').insertAdjacentHTML('beforeend', html);
+        }
+
+        function removeRow(btn) { if(document.querySelectorAll('#salesBody tr').length > 1) btn.closest('tr').remove(); }
+
+        function updateRowTotal(el) {
+            const row = el.closest('tr');
+            const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+            const price = parseFloat(row.querySelector('.item-price').value) || 0;
+            row.querySelector('.item-total').innerText = (qty * price).toLocaleString();
+        }
+
+        async function submitData() {
+            const btn = document.getElementById('btnSubmit');
+            const sales = [];
+            document.querySelectorAll('#salesBody tr').forEach(row => {
+                const name = row.querySelector('.item-name').value.trim();
+                const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+                const price = parseFloat(row.querySelector('.item-price').value) || 0;
+                if (name !== "") sales.push({ name, qty, price, total: qty * price });
+            });
+
+            if (sales.length === 0) return alert("กรุณากรอกข้อมูล");
+            btn.disabled = true; btn.innerText = "⏳ กำลังบันทึก...";
+            
+            const payload = {
+                name: document.getElementById('userName').value,
+                phone: document.getElementById('userPhone').value,
+                address: document.getElementById('userAddress').value,
+                date: document.getElementById('saleDate').value,
+                month: document.getElementById('saleMonth').value,
+                sales: sales
+            };
+
+            try {
+                await fetch(API_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) });
+                alert("✅ บันทึกสำเร็จ!"); location.reload();
+            } catch (e) { alert("❌ ผิดพลาด"); btn.disabled = false; btn.innerText = "💾 บันทึกข้อมูล"; }
+        }
+
+        async function loadCards() {
+            const container = document.getElementById('dataContainer');
+            container.innerHTML = '<p class="text-center text-white italic">⏳ กำลังโหลด...</p>';
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                const grouped = {};
+
+                data.slice(1).forEach(row => {
+                    const name = row[0];
+                    if(!grouped[name]) grouped[name] = { phone: row[1], total: 0, items: [] };
+                    grouped[name].total += parseFloat(row[9]) || 0;
+                    grouped[name].items.push({ prod: row[6], qty: row[7], sum: row[9] });
+                });
+
+                container.innerHTML = "";
+                Object.keys(grouped).reverse().forEach((name, i) => {
+                    const g = grouped[name];
+                    container.innerHTML += `
+                        <div class="card-data" onclick="toggleItems(${i})">
+                            <div class="flex justify-between items-center">
+                                <div><h3 class="font-bold text-emerald-900">${name}</h3><p class="text-sm text-emerald-600 font-bold">รวม: ${g.total.toLocaleString()} บ.</p></div>
+                                <div id="icon-${i}">🔽</div>
+                            </div>
+                            <div id="items-${i}" class="item-list">
+                                ${g.items.map(it => `<div class="text-xs text-gray-600 py-1 border-b">• ${it.prod} (${it.qty}) - ${parseFloat(it.sum).toLocaleString()} บ.</div>`).join('')}
+                            </div>
+                        </div>`;
+                });
+            } catch (e) { container.innerHTML = '<p class="text-white text-center">โหลดไม่สำเร็จ</p>'; }
+        }
+
+        function toggleItems(i) {
+            const el = document.getElementById(`items-${i}`);
+            const icon = document.getElementById(`icon-${i}`);
+            el.classList.toggle('active');
+            icon.innerText = el.classList.contains('active') ? '🔼' : '🔽';
+        }
+
+        async function generateReport() {
+            const targetMonth = document.getElementById('reportMonth').value;
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                const salesData = {};
+
+                data.slice(1).forEach(row => {
+                    if(row[5] === targetMonth) {
+                        const item = row[6];
+                        salesData[item] = (salesData[item] || 0) + (parseFloat(row[9]) || 0);
+                    }
+                });
+
+                const ctx = document.getElementById('salesChart').getContext('2d');
+                if (myChart) myChart.destroy();
+                myChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(salesData),
+                        datasets: [{ label: 'ยอดขาย (บาท)', data: Object.values(salesData), backgroundColor: '#10b981' }]
+                    },
+                    options: {
+                        indexAxis: 'y', // กราฟแนวนอนกงนี้
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { x: { beginAtZero: true } }
+                    }
+                });
+            } catch (e) { alert("โหลดรายงานไม่สำเร็จ"); }
+        }
+    </script>
+</body>
+</html>
